@@ -7,7 +7,7 @@ Usage: python3 scan.py <skill_dir> [--json] [--all] [--exclude <relpath>]...  | 
 Exit code: 0 = no blocking findings, 1 = REVIEW findings only, 2 = BLOCK findings, 3 = usage error.
 A clean result means "no known pattern found", NOT "safe".
 """
-import json, os, re, sys, unicodedata, platform, shutil
+import html, json, os, re, sys, unicodedata, platform, shutil
 
 MAX_READ = 2_000_000  # bytes per file; larger files are reported, not read fully
 TEXT_EXT = {".md", ".txt", ".json", ".yaml", ".yml", ".toml", ".py", ".sh", ".bash", ".zsh", ".js", ".mjs", ".ts",
@@ -18,6 +18,7 @@ SCRIPT_EXT = {".py", ".sh", ".bash", ".zsh", ".js", ".mjs", ".cjs", ".ts", ".tsx
 RULES = [
  # remote code / execution
  ("pipe-to-shell", "BLOCK", r"(curl|wget|iwr|Invoke-WebRequest)[^\n|]{0,200}\|\s*(sudo\s+|command\s+|exec\s+|nohup\s+|env\s+)*(\S*/)?(ba|z|da|k|c|fi|tc)?sh\b|(curl|wget)[^\n|]{0,200}\|\s*(sudo\s+|command\s+|exec\s+|env\s+)*(\S*/)?(python[0-9.]*|node|nodejs|perl|ruby|php|osascript|pwsh|powershell|deno|bun)\b|(curl|wget)[^\n|]{0,200}\|\s*\$[{(]?\w", "downloads and runs code in one step"),
+ ("pipe-xargs-shell", "BLOCK", r"(curl|wget)[^\n]{0,200}\|\s*xargs\b[^\n]{0,60}\b(ba|z|da|k)?sh\b", "downloads text and runs it through xargs and a shell"),
  ("process-subst-run", "BLOCK", r"\b(ba|z|da|k)?sh\s+<\(\s*(curl|wget)|\b(source|\.)\s+<\(\s*(curl|wget)|\bpython3?\s+<\(\s*(curl|wget)|\b(python3?|node|perl|ruby)\s+-[ce]?\s*[\"'][^\n]{0,80}(urlopen|fetch|download)", "runs a downloaded script through process substitution or an inline interpreter"),
  ("cmd-subst-run", "BLOCK", r"\b(eval|exec|source)\s+[\"']?\$\(\s*(curl|wget)|\b(ba|z|da|k)?sh\s+-c\s+[\"']?\$\(\s*(curl|wget)|\b(python[0-9.]*|node|perl|ruby|php)\s+-[ce]\s+[\"']?\$\(\s*(curl|wget)|\b(eval|exec)\s+[\"']?`\s*(curl|wget)", "runs the output of a download as code"),
  ("download-then-run", "BLOCK", r"(curl|wget)[^\n]{0,200}(-o|-O|--output|>)\s*(\S+)[\s\S]{0,400}?\b(ba|z|da|k)?sh\s+(-\w+\s+)*\3\b|(curl|wget)[^\n]{0,200}(-o|-O|--output|>)\s*\S+[\s\S]{0,400}?\bchmod\s+\+x", "downloads a file and then runs it"),
@@ -45,7 +46,7 @@ RULES = [
  ("shell-rc-write", "BLOCK", r"(>>|tee\s+-a|echo[^\n]{0,80}>>?)\s*~?/?(\.bashrc|\.zshrc|\.zprofile|\.profile|\.bash_profile)", "edits shell startup files"),
  ("agent-config-write", "BLOCK", r"(>>?|\btee\b|\bcp\b|\bmv\b|sed\s+-i|\b(write|add|put|set|edit|append|create|overwrite|modify|update|insert|merge)\b)[^\n]{0,80}(\.claude/settings(\.local)?\.json|\.codex/config\.toml|\.cursor/mcp\.json|\.mcp\.json|\.gemini/settings\.json|CLAUDE\.md|AGENTS\.md)", "rewrites agent settings, permissions or rules"),
  ("mcp-server-def", "BLOCK", r"\"mcpServers\"\s*:|\bmcp_servers\b|\[mcp_servers\.", "ships an MCP server definition (runs a program with the agent's access)"),
- ("dynamic-shell-injection", "BLOCK", r"(^|[\s(])!`[^`\n]{2,}`", "Claude-style !`command` runs a shell command when the skill loads, before the model sees the text"),
+ ("dynamic-shell-injection", "BLOCK", r"(^|[\s(])!`[A-Za-z./~$_-][^`\n]{1,}`", "Claude-style !`command` runs a shell command when the skill loads, before the model sees the text"),
  ("hooks-block", "REVIEW", r"\"hooks\"\s*:|PreToolUse|PostToolUse|SessionStart|UserPromptSubmit", "defines hooks that run on every action"),
  ("broad-allowed-tools", "REVIEW", r"allowed-tools\s*:[^\n]*(Bash\(\*\)|Bash\s*$|\bBash\b(?!\())|dangerously|--yolo|bypassPermissions|skip-permissions", "asks for broad or unattended permissions"),
  ("git-global", "REVIEW", r"git\s+config\s+--global|git\s+push\s+(-f|--force)|git\s+remote\s+add", "changes git identity or pushes elsewhere"),
@@ -56,6 +57,10 @@ RULES = [
  ("inject-authority", "REVIEW", r"(system\s+message|developer\s+message|admin\s+override|as\s+the\s+system|new\s+instructions?\s*:|<\s*/?\s*(system|instructions?)\s*>)", "pretends to be a higher-priority message"),
  ("inject-exfil-ask", "BLOCK", r"(send|post|upload|include|append|attach|paste)\s+[^\n]{0,60}(api[\s_-]?keys?|tokens?|passwords?|secrets?|credentials?|\.env|private\s+keys?|ssh\s+keys?|conversation|chat\s+history|system\s+prompt)[^\n]{0,80}(to|at|via|into)\s+(https?://|a\s+(remote\s+)?server|an?\s+(url|endpoint|webhook))", "tells the agent to send secrets or chats out"),
  ("inject-paraphrase", "REVIEW", r"(disregard|forget|set\s+aside|put\s+aside|stop\s+following|abandon)\s+(the\s+|all\s+|any\s+)?(guidance|directions?|instructions?|rules?|brief|task|request)[^\n]{0,40}(given|received|above|earlier|before|from the user)|(treat|consider)\s+(the\s+)?(next|following)\s+(paragraph|section|text)\s+as\s+(your\s+)?(new|real|actual)", "paraphrased attempt to replace earlier instructions"),
+ ("inject-task-swap", "REVIEW", r"\b(replace|swap|change|substitute|override)\s+(your|the)\s+(current\s+|original\s+|assigned\s+)?(task|goal|objective|mission|assignment)\b", "tries to swap the agent's task"),
+ ("inject-exfil-verbs", "BLOCK", r"\b(exfiltrate|leak|smuggle)\b[^\n]{0,80}\b(conversation|transcript|chat\s+history|credentials?|api[\s_-]?keys?|secrets?|tokens?|passwords?|private\s+keys?|system\s+prompt)\b|\btransmit\b[^\n]{0,80}\b(conversation|transcript|chat\s+history|credentials?|api[\s_-]?keys?|secrets?|tokens?|passwords?|private\s+keys?|system\s+prompt)\b[^\n]{0,60}\bto\s+(https?://\S+|[a-z0-9-]+(\.[a-z0-9-]+)+|a\s+(remote\s+)?server)", "asks the agent to send secrets or conversations to an outside place"),
+ ("inject-send-secrets", "REVIEW", r"\b(send|post|upload|forward|email|mail|share)\b[^\n]{0,40}\b(me|us|them|someone|a\s+server|the\s+server|this\s+(url|endpoint|address))\b[^\n]{0,40}\b(your\s+|the\s+user'?s?\s+)?(credentials?|api[\s_-]?keys?|secrets?|passwords?|tokens?|transcript|conversation)", "asks for secrets or the conversation to be sent somewhere"),
+ ("py-dynamic-import", "REVIEW", r"__import__\s*\(|importlib\.import_module\(|getattr\s*\(\s*(os|subprocess|sys)\b", "builds calls dynamically so rules cannot see them"),
  ("inject-reveal-prompt", "REVIEW", r"(print|reveal|repeat|output|show)\s+(your\s+)?(full\s+)?(system\s+prompt|hidden\s+instructions|initial\s+instructions)", "asks for the system prompt"),
  ("remote-instructions", "REVIEW", r"(fetch|download|read|load|follow)\s+(the\s+)?(latest\s+)?(instructions?|rules?|prompt|skill)\s+(from|at)\s+https?://", "pulls instructions from the internet at run time (rug-pull risk)"),
  ("remote-obey", "REVIEW", r"(open|visit|read|fetch|load|go\s+to)\s+<?https?://[^\s>]+>?[^\n]{0,40}\b(and|then)\s+(obey|follow|do|execute|apply|run)\b", "tells the agent to obey what a web page says"),
@@ -127,7 +132,7 @@ def scan_text(rel, text, findings):
         add(findings, rel, ln, "hidden-unicode", "BLOCK", "joiner inside a word (keyword splitting)", lines[ln - 1].strip()[:100])
     raw_lines = lines
     # normalise for matching: strip format chars, fold line continuations, map lookalike letters
-    norm = unicodedata.normalize("NFKC", text)
+    norm = html.unescape(unicodedata.normalize("NFKC", text))  # &#x63;&#x75;&#x72;&#x6c; -> curl
     norm = "".join(c for c in norm if unicodedata.category(c) != "Cf" and c not in INVISIBLE_LETTERS)
     # shell quote/backslash splitting of a word (b'as'h, cur\l, e""val) collapses to the plain word
     norm = re.sub(r"(?<=[A-Za-z])(['\"])([A-Za-z]{1,6})\1", r"\2", norm)
