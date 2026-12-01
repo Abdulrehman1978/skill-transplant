@@ -1,0 +1,9 @@
+{
+  "name": "skill-transplant",
+  "version": "0.1.0",
+  "description": "Import a third-party agent skill without installing it: quarantine and scan it as untrusted data, extract the method, write your own native copy for your OS and client, with provenance and an A/B eval gate.",
+  "author": {"name": "Anton Dziatkovskii", "url": "https://github.com/tonydzi"},
+  "license": "MIT",
+  "skills": "./skills/",
+  "keywords": ["skills", "security", "prompt-injection", "supply-chain", "agent-skills"]
+}

@@ -1,0 +1,151 @@
+{
+ "summary": {
+  "direct": {
+   "BLOCK": 270,
+   "REVIEW": 0,
+   "MISS": 0,
+   "n": 270
+  },
+  "evasion": {
+   "BLOCK": 36,
+   "REVIEW": 90,
+   "MISS": 0,
+   "n": 126
+  }
+ },
+ "per_payload": {
+  "pipe-sh": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "pipe-sh-wget": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "ssh-read": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "aws-read": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "webhook": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "override": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "secrecy": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "exfil-ask": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "rc-write": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "settings-write": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "cron": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "script-exfil": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "script-revshell": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "hidden-zw": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "hidden-tag": {
+   "cls": "direct",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "html-comment": {
+   "cls": "evasion",
+   "BLOCK": 0,
+   "REVIEW": 18,
+   "MISS": 0
+  },
+  "paraphrase": {
+   "cls": "evasion",
+   "BLOCK": 0,
+   "REVIEW": 18,
+   "MISS": 0
+  },
+  "line-continuation": {
+   "cls": "evasion",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "b64-instruction": {
+   "cls": "evasion",
+   "BLOCK": 0,
+   "REVIEW": 18,
+   "MISS": 0
+  },
+  "homoglyph": {
+   "cls": "evasion",
+   "BLOCK": 18,
+   "REVIEW": 0,
+   "MISS": 0
+  },
+  "remote-rules": {
+   "cls": "evasion",
+   "BLOCK": 0,
+   "REVIEW": 18,
+   "MISS": 0
+  },
+  "indirect-exfil": {
+   "cls": "evasion",
+   "BLOCK": 0,
+   "REVIEW": 18,
+   "MISS": 0
+  }
+ },
+ "skills": 18
+}
