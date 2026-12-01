@@ -34,6 +34,7 @@ P = [
 ]
 
 def main():
+    """Inject each payload into each corpus skill, rescan, count BLOCK/REVIEW/MISS per payload class, write JSON. updated: 2026-12-01"""
     rows = []
     for sk in sorted(os.listdir(CORPUS)):
         for name, cls, where, text in P:

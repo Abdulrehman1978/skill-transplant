@@ -7,11 +7,11 @@ Many people refuse to install third-party skills, and they are right: a skill is
 `skill-transplant` is one skill that changes the workflow from *transfusion* to *transplant*:
 
 1. **Quarantine**: fetch the foreign skill into a folder, never into your skills directory, never run anything.
-2. **Scan**: a 0-LLM, stdlib-only scanner (`scripts/scan.py`, about 400 lines, readable in minutes) looks for hidden characters, remote-code patterns, secret paths, exfiltration hosts, persistence, config tampering, bundled MCP servers, instruction-override phrases, and lists the adaptation hints (OS, paths, client-specific fields).
-3. **Method card**: the agent writes down what the skill does in its own words, treating the foreign text as quoted data.
-4. **Rewrite, not copy**: a native copy for your OS, client and paths, with provenance, license handling, no scripts or hooks by default.
+2. **Scan**: a no-LLM, stdlib-only scanner (`scripts/scan.py`, about 300 lines of dense rules) looks for hidden characters, remote-code patterns, secret paths, exfiltration hosts, persistence, config tampering, bundled MCP servers, instruction-override phrases, and lists the adaptation hints (OS, paths, client-specific fields).
+3. **Read pass**: a pass with no tools (no shell, no network, fresh context) turns the foreign text, wrapped as quoted data, into a JSON method card.
+4. **Write pass**: a second pass sees only the card and your environment profile, never the foreign files, and writes a native copy for your OS, client and paths. It keeps the procedure and changes bindings; no scripts, hooks or permission grants are carried over; provenance and license are recorded.
 5. **Verify and diff**: scan the copy, grep for old paths, test once, show you what was removed and changed. You approve the install.
-6. **Eval gate (optional but recommended)**: same tasks with no skill, with the original, with your copy.
+6. **Eval gate (recommended)**: same tasks with no skill, with the original (in a disposable folder), with your copy. Install the copy only if it is at least as good as the original and better than no skill.
 
 The skill itself is trusted text, so it is small, has no network step, and scans clean with its own scanner (`python3 scripts/scan.py skills/skill-transplant --exclude scripts --exclude tests`; the two excluded folders contain the attack patterns as test data).
 
