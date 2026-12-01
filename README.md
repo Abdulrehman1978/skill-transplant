@@ -49,3 +49,6 @@ Caveat you should weigh: I wrote both the rules and the first payload set, so th
 Scanners: Cisco `skill-scanner`, NVIDIA SkillSpector, `skillscan`, `oxidized-agentic-audit`. Installers and converters: the `skills` CLI from Vercel Labs, `agr`, SkillKit, tome. They scan or copy; this skill adds the rewrite, the provenance and the eval step in one reviewable file.
 
 MIT licensed.
+
+---
+Built by Anton Dziatkovskii with AI coding agents (an AI co-founder, Claude and others), Palo Alto AI Research Lab. Reviews by other models are credited in the commit history of the tests they motivated.
